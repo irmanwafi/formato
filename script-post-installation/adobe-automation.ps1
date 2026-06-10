@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Adobe Acrobat Pro Automated Installation
+    Adobe Acrobat Pro Semi-Automated Installation
 .DESCRIPTION
-    Automates Adobe Acrobat Pro installation, crack application, and firewall blocking.
+    Automates Adobe Acrobat Pro installation with manual confirmation steps.
     Run this script after copying adobe.zip to C:\pc-install\
 .NOTES
     Author: FORMATO Project
@@ -14,13 +14,12 @@
 # CONFIGURATION
 # ============================================================================
 
-# Script is located at C:\pc-install\script-post-installation\
 $ScriptPath = $PSScriptRoot
 $InstallPath = "C:\pc-install"
 $AdobeZip = "$InstallPath\adobe.zip"
 $AdobeFolder = "$InstallPath\adobe"
 $SetupExe = "$AdobeFolder\Setup.exe"
-$CrackExe = "$AdobeFolder\Crack.exe"
+$CrackExe = "$AdobeFolder\crack.exe"
 $BatchFile = "$AdobeFolder\WinMasterBlocker.bat"
 
 # ============================================================================
@@ -46,41 +45,19 @@ function Test-Admin {
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Send-Keys {
-    param(
-        [string]$Keys,
-        [int]$Delay = 500
-    )
-
-    $wshell = New-Object -ComObject WScript.Shell
-    Start-Sleep -Milliseconds $Delay
-    $wshell.SendKeys($Keys)
-}
-
-function Wait-ProcessWindow {
-    param(
-        [string]$ProcessName,
-        [string]$WindowTitle,
-        [int]$Timeout = 30
-    )
-
-    Write-Log "Waiting for $ProcessName window..." "INFO"
-    $startTime = Get-Date
-
-    while (((Get-Date) - $startTime).TotalSeconds -lt $Timeout) {
-        $process = Get-Process -Name $ProcessName -ErrorAction SilentlyContinue
-        if ($process -and $process.MainWindowTitle) {
-            if ([string]::IsNullOrEmpty($WindowTitle) -or $process.MainWindowTitle -like "*$WindowTitle*") {
-                Write-Log "Window detected: $($process.MainWindowTitle)" "SUCCESS"
-                Start-Sleep -Seconds 1
-                return $process
-            }
-        }
-        Start-Sleep -Milliseconds 500
+function Wait-UserConfirmation {
+    param([string]$Step)
+    Write-Host ""
+    Write-Host "=================================================================" -ForegroundColor Yellow
+    Write-Host "  COMPLETE STEP: $step" -ForegroundColor Yellow
+    Write-Host "=================================================================" -ForegroundColor Yellow
+    Write-Host ""
+    $response = Read-Host "Type 'Y' when done to continue"
+    if ($response -ne "Y" -and $response -ne "y") {
+        Write-Log "Skipping remaining steps..." "WARNING"
+        return $false
     }
-
-    Write-Log "Timeout waiting for $ProcessName window" "ERROR"
-    return $null
+    return $true
 }
 
 # ============================================================================
@@ -88,23 +65,15 @@ function Wait-ProcessWindow {
 # ============================================================================
 
 function Install-AdobeAcrobat {
-    Write-Log "=== Adobe Acrobat Pro Automated Installation ===" "INFO"
-    Write-Log ""
+    Write-Log "=== Adobe Acrobat Pro Semi-Automated Installation ===" "INFO"
+    Write-Host ""
 
     # Check prerequisites
     Write-Log "Checking prerequisites..." "INFO"
-
     if (-not (Test-Path $AdobeZip)) {
         Write-Log "ERROR: adobe.zip not found at $AdobeZip" "ERROR"
         Write-Log "Please copy adobe.zip to C:\pc-install\ and try again." "WARNING"
         return
-    }
-
-    if (-not (Test-Path $BatchFile)) {
-        Write-Log "WARNING: WinMasterBlocker.bat not found at $BatchFile" "WARNING"
-        Write-Log "Cracking may not work properly without firewall rules." "WARNING"
-        $continue = Read-Host "Continue anyway? (Y/N)"
-        if ($continue -ne "Y") { return }
     }
 
     # Create installation folder
@@ -124,99 +93,73 @@ function Install-AdobeAcrobat {
         return
     }
 
-    # Check extracted files
+    # Check Setup.exe
     if (-not (Test-Path $SetupExe)) {
         Write-Log "ERROR: Setup.exe not found at $SetupExe" "ERROR"
         return
     }
 
-    if (-not (Test-Path $CrackExe)) {
-        Write-Log "WARNING: Crack.exe not found at $CrackExe" "WARNING"
-        $continue = Read-Host "Continue anyway? (Y/N)"
-        if ($continue -ne "Y") { return }
-    }
+    Write-Host ""
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host "  STEP 1/3: Install Adobe Acrobat" -ForegroundColor Cyan
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "Opening Adobe Setup.exe..." -ForegroundColor Green
+    Write-Host "Please:" -ForegroundColor Yellow
+    Write-Host "  1. Click 'Install'" -ForegroundColor White
+    Write-Host "  2. Wait for installation to complete" -ForegroundColor White
+    Write-Host "  3. Click 'Finish'" -ForegroundColor White
+    Write-Host ""
 
-    Write-Log ""
-    Write-Log "Starting automated installation..." "INFO"
-    Write-Log "DO NOT interfere with the installation windows!" "WARNING"
-    Write-Log ""
-
-    # Start Setup.exe
-    Write-Log "Step 1/3: Running Adobe Setup.exe..." "INFO"
     Start-Process -FilePath $SetupExe -Verb RunAs
 
-    # Wait for setup window and send Install
-    Start-Sleep -Seconds 3
-    $setupProcess = Wait-ProcessWindow -ProcessName "setup" -WindowTitle "Adobe" -Timeout 60
+    if (-not (Wait-UserConfirmation "Adobe Installation")) { return }
 
-    if ($setupProcess) {
-        Write-Log "Sending 'Install' command..." "INFO"
-        Send-Keys -Keys "{ENTER}"
-        Write-Log "Installation in progress (this may take 1-2 minutes)..." "INFO"
+    Write-Host ""
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host "  STEP 2/3: Apply Crack" -ForegroundColor Cyan
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host ""
 
-        # Wait for installation to complete
-        Start-Sleep -Seconds 90
-
-        # Send Finish
-        Write-Log "Sending 'Finish' command..." "INFO"
-        Send-Keys -Keys "{ENTER}"
-
-        # Wait for process to exit
-        try {
-            $setupProcess.WaitForExit(30)
-            Write-Log "Adobe Acrobat installed successfully!" "SUCCESS"
-        }
-        catch {
-            Write-Log "Setup may still be running, proceeding to crack..." "WARNING"
-        }
-    }
-
-    Write-Log ""
-
-    # Start Crack.exe
     if (Test-Path $CrackExe) {
-        Write-Log "Step 2/3: Running Crack.exe..." "INFO"
+        Write-Host "Opening crack.exe..." -ForegroundColor Green
+        Write-Host "Please click 'OK' when prompted." -ForegroundColor Yellow
+        Write-Host ""
+
         Start-Process -FilePath $CrackExe -Verb RunAs
 
-        Start-Sleep -Seconds 2
-        $crackProcess = Wait-ProcessWindow -ProcessName "crack" -WindowTitle "" -Timeout 30
-
-        if ($crackProcess) {
-            Write-Log "Sending 'OK' command..." "INFO"
-            Send-Keys -Keys "{ENTER}"
-            Start-Sleep -Seconds 2
-            Write-Log "Crack applied!" "SUCCESS"
-        }
+        if (-not (Wait-UserConfirmation "Crack Application")) { return }
+    } else {
+        Write-Log "WARNING: crack.exe not found at $CrackExe" "WARNING"
     }
 
-    Write-Log ""
+    Write-Host ""
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host "  STEP 3/3: Configure Firewall (WinMasterBlocker)" -ForegroundColor Cyan
+    Write-Host "=================================================================" -ForegroundColor Cyan
+    Write-Host ""
 
-    # Run WinMasterBlocker.bat
     if (Test-Path $BatchFile) {
-        Write-Log "Step 3/3: Running WinMasterBlocker.bat..." "INFO"
-        Write-Log "This will apply firewall rules (may take 1-2 minutes)..." "INFO"
+        Write-Host "Opening WinMasterBlocker.bat..." -ForegroundColor Green
+        Write-Host "Please:" -ForegroundColor Yellow
+        Write-Host "  1. Select option '0' (Install firewall rules)" -ForegroundColor White
+        Write-Host "  2. Wait for completion" -ForegroundColor White
+        Write-Host "  3. Press any key to finish" -ForegroundColor White
+        Write-Host ""
+        Write-Host "IMPORTANT: Verify firewall rules are actually applied!" -ForegroundColor Red
+        Write-Host ""
 
-        $batProcess = Start-Process -FilePath $BatchFile -Verb RunAs -PassThru -NoNewWindow -Wait
+        Start-Process -FilePath $BatchFile -Verb RunAs
 
-        Start-Sleep -Seconds 3
-        Write-Log "Sending '0' (install firewall rules)..." "INFO"
-        Send-Keys -Keys "0{ENTER}"
-
-        # Wait for firewall rules to complete
-        Write-Log "Waiting for firewall configuration..." "INFO"
-        Start-Sleep -Seconds 90
-
-        # Press any key to continue
-        Write-Log "Pressing Enter to finish..." "INFO"
-        Send-Keys -Keys "{ENTER}"
-
-        Start-Sleep -Seconds 2
-        Write-Log "Firewall rules applied!" "SUCCESS"
+        if (-not (Wait-UserConfirmation "WinMasterBlocker")) { return }
+    } else {
+        Write-Log "WARNING: WinMasterBlocker.bat not found at $BatchFile" "WARNING"
     }
 
-    Write-Log ""
+    Write-Host ""
     Write-Log "=== Adobe Acrobat Pro Installation Complete ===" "SUCCESS"
     Write-Log "You can now use Adobe Acrobat Pro." "INFO"
+    Write-Host ""
 }
 
 # ============================================================================
@@ -231,13 +174,9 @@ if (-not (Test-Admin)) {
     exit 1
 }
 
-# Disable Defender
-if (-not $SkipDefenderCheck) {
-    Disable-Defender
-}
-
 # Run installation
+# Note: Windows Defender should be disabled manually before running
 Install-AdobeAcrobat
 
-Write-Log ""
+Write-Host ""
 Read-Host "Press Enter to exit"
