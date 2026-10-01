@@ -1,0 +1,12 @@
+# Big payload files — never commit. Place manually (see README "Manual files").
+*.rar
+*.zip
+*.iso
+*.wim
+*.esd
+
+# Adobe installer extracts here at runtime (from adobe.zip)
+02-pc-setup/adobe-office/adobe/
+
+# Windows NTFS metadata junk
+*:Zone.Identifier

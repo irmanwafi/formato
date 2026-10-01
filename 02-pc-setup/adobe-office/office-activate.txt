@@ -1,0 +1,5 @@
+MS Office activation — PowerShell (Administrator), internet required:
+
+irm https://get.activated.win | iex
+
+Follow the on-screen menu.
