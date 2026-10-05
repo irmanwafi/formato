@@ -312,6 +312,8 @@ winget install --id TradingView.TradingViewDesktop --exact --source winget --sil
 winget install --id Microsoft.Teams --exact --source winget --silent --accept-package-agreements --accept-source-agreements
 winget install --id VideoLAN.VLC --exact --source winget --silent --accept-package-agreements --accept-source-agreements
 winget install --id DEVCOM.JetBrainsMonoNerdFont --exact --source winget --silent --accept-package-agreements --accept-source-agreements
+winget install --id DuongDieuPhap.ImageGlass --exact --source winget --silent --accept-package-agreements --accept-source-agreements
+
 ```
 (last line: already installed in [2/5] - winget skips it instantly)
 
@@ -460,38 +462,133 @@ curl -fsSL https://opencode.ai/install | bash
 
 [UBUNTU]  paste - aliases + env (whole block as one):
 ```
-cat >> ~/.bashrc <<'EOF'
-# --- env ---
+cat > ~/.bashrc <<'EOF'
+# ============================================================
+# Environment
+# ============================================================
+
 export PATH="$HOME/.local/bin:$HOME/.local/share/fnm:$HOME/.opencode/bin:$PATH"
 eval "$(fnm env --use-on-cd)"
 
-# --- git ---
+
+# ============================================================
+# Git
+# ============================================================
+
 alias gs='git status -sb'
 alias ga='git add -A'
 alias gc='git commit -m'
-alias gp='git add -A && git commit -m "${1:-wip}" && git push'
 alias gpl='git pull --rebase --autostash'
 alias gl='git log --oneline --graph --decorate -20'
 alias gd='git diff'
 alias gco='git checkout'
 alias gcb='git checkout -b'
 
-# --- pnpm ---
+
+# ============================================================
+# GitHub + GitLab authentication
+# ============================================================
+
+ghglab() {
+    echo "== GitHub =="
+    gh auth status
+
+    echo
+    echo "== GitLab =="
+    glab auth status
+}
+
+
+# ============================================================
+# Ultimate Git workflow
+# ============================================================
+
+gp() {
+    local msg="${1:-wip}"
+
+    echo "== GitHub / GitLab Auth =="
+    ghglab || return 1
+
+    echo
+    echo "== Status =="
+    git status -sb || return 1
+
+    echo
+    echo "== Stage =="
+    git add -A || return 1
+
+    if git diff --cached --quiet; then
+        echo "No changes to commit."
+    else
+        echo
+        echo "== Commit: $msg =="
+        git commit -m "$msg" || return 1
+    fi
+
+    echo
+    echo "== Pull =="
+    git pull --rebase --autostash || return 1
+
+    echo
+    echo "== Push =="
+    git push origin || return 1
+
+    echo
+    echo "== Final Status =="
+    git status -sb
+}
+
+
+# ============================================================
+# pnpm
+# ============================================================
+
 alias ni='pnpm install'
 alias nr='pnpm run'
 alias nrd='pnpm run dev'
 alias nrb='pnpm run build'
 alias nt='pnpm test'
 
-# --- python / uv ---
+
+# ============================================================
+# Python / uv
+# ============================================================
+
 alias py='uv run python'
 alias pi='uv add'
 alias ps='uv sync'
 
-# --- AI CLIs ---
-alias cc='claude'
-alias oc='opencode'
+
+# ============================================================
+# Claude Code
+# ============================================================
+
+cc() {
+    claude "$@"
+}
+
+ccc() {
+    claude --continue "$@"
+}
+
+ccr() {
+    claude --resume "$@"
+}
+
+ccp() {
+    claude --print "$@"
+}
+
+
+# ============================================================
+# OpenCode
+# ============================================================
+
+oc() {
+    opencode "$@"
+}
 EOF
+
 source ~/.bashrc
 ```
 
