@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 3,
+  "final_space": true,
+  "console_title_template": "{{ .Folder }}",
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "type": "shell",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#1a1023",
+          "background": "#b96bff",
+          "template": " {{ .Name }} "
+        },
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#1a1023",
+          "background": "#4ff2f8",
+          "template": "  {{ .Path }} "
+        },
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#ffd6f2",
+          "background": "#6e1b47",
+          "fetch_status": true,
+          "background_templates": [
+            "{{ if or (.Working.Changed) (.Staging.Changed) }}#ff2d95{{ end }}"
+          ],
+          "template": " {{ .HEAD }}{{ if or (.Working.Changed) (.Staging.Changed) }} ⚑{{ end }} "
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "right",
+      "segments": [
+        {
+          "type": "time",
+          "style": "plain",
+          "foreground": "#b96bff",
+          "template": "{{ .CurrentDate | date \"15:04\" }}"
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#ff2d95",
+          "foreground_templates": [
+            "{{ if gt .Code 0 }}#ff4d6d{{ end }}"
+          ],
+          "template": "❯ "
+        }
+      ]
+    }
+  ]
+}

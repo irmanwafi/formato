@@ -56,7 +56,7 @@ winget install --id JanDeDobbeleer.OhMyPosh --exact --source winget
 
 [PS]   paste - THE TERMINAL SETUP, one shot.
        backup -> theme -> SynthPink -> defaults -> PowerShell 7
-       profile -> execution policy. Needs internet.
+       profile -> execution policy. All local, no download needed.
        Do not stop halfway.
 ```
 # ============================================================
@@ -67,6 +67,24 @@ winget install --id JanDeDobbeleer.OhMyPosh --exact --source winget
 $ErrorActionPreference = "Stop"
 
 Write-Host "`n=== Windows Terminal Setup ===" -ForegroundColor Cyan
+
+# ------------------------------------------------------------
+# 0. Locate this repo (theme + background image live here)
+# ------------------------------------------------------------
+
+$root = $null
+
+foreach ($c in @("C:\02-pc-setup", "C:\formato\02-pc-setup")) {
+    if (Test-Path "$c\images\terminal-bg.jpg") { $root = $c; break }
+}
+
+if (!$root) {
+    Write-Host "Repo folder not found (looked for images\terminal-bg.jpg)." -ForegroundColor Red
+    Write-Host "Expected the repo at C:\02-pc-setup or C:\formato\02-pc-setup"
+    exit 1
+}
+
+Write-Host "Repo root: $root"
 
 # ------------------------------------------------------------
 # 1. Windows Terminal settings
@@ -100,9 +118,9 @@ New-Item -ItemType Directory $o -Force | Out-Null
 
 $theme = "$o\synthwave.omp.json"
 
-Invoke-WebRequest `
-    "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/synthwave.omp.json" `
-    -OutFile $theme
+# vendored in this repo - the theme was removed from the
+# oh-my-posh upstream repo, so do NOT download it.
+Copy-Item "$root\files\synthwave.omp.json" $theme -Force
 
 Write-Host "Oh My Posh theme installed." -ForegroundColor Green
 
@@ -185,7 +203,7 @@ $d | Add-Member -MemberType NoteProperty -Name "padding" -Value "12" -Force
 $d | Add-Member `
     -MemberType NoteProperty `
     -Name "backgroundImage" `
-    -Value "C:\02-pc-setup\images\terminal-bg.jpg" `
+    -Value "$root\images\terminal-bg.jpg" `
     -Force
 
 $d | Add-Member `
@@ -234,13 +252,20 @@ Write-Host "Windows Terminal settings updated." -ForegroundColor Green
 # 8. PowerShell 7 profile + Oh My Posh
 # ------------------------------------------------------------
 
+# winget installs pwsh machine-wide OR per-user - check both.
 $pwsh = "$env:ProgramFiles\PowerShell\7\pwsh.exe"
+
+if (!(Test-Path $pwsh)) {
+    $pwsh = "$env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe"
+}
 
 if (Test-Path $pwsh) {
 
     & $pwsh -NoProfile -Command {
 
-        New-Item -ItemType File -Path $PROFILE -Force | Out-Null
+        if (!(Test-Path $PROFILE)) {
+            New-Item -ItemType File -Path $PROFILE -Force | Out-Null
+        }
 
         $line = 'oh-my-posh init pwsh --config "$HOME\.config\oh-my-posh\synthwave.omp.json" | Invoke-Expression'
 
